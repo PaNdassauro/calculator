@@ -1,5 +1,48 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { calculate, checkHealth, getApiBaseUrl } from './calculatorApi';
+import {
+  calculate,
+  checkHealth,
+  formatErrorMessage,
+  getApiBaseUrl,
+  getHttpFallbackErrorMessage,
+} from './calculatorApi';
+
+describe('formatErrorMessage', () => {
+  it('preserves existing ERROR: prefix and adds it when missing', () => {
+    expect(formatErrorMessage('ERROR: Division by zero')).toBe(
+      'ERROR: Division by zero'
+    );
+    expect(formatErrorMessage('error:Division by zero')).toBe(
+      'ERROR: Division by zero'
+    );
+    expect(formatErrorMessage('Division by zero')).toBe(
+      'ERROR: Division by zero'
+    );
+    expect(formatErrorMessage('   ')).toBe(
+      'ERROR: The calculation could not be completed. Please try again.'
+    );
+  });
+});
+
+describe('getHttpFallbackErrorMessage', () => {
+  it('maps HTTP gateway, server, timeout, and generic statuses to ERROR messages', () => {
+    expect(getHttpFallbackErrorMessage(502)).toBe(
+      'ERROR: Calculator server is temporarily unavailable. Please make sure the backend is running and try again.'
+    );
+    expect(getHttpFallbackErrorMessage(503)).toBe(
+      'ERROR: Calculator server is temporarily unavailable. Please make sure the backend is running and try again.'
+    );
+    expect(getHttpFallbackErrorMessage(500)).toBe(
+      'ERROR: Could not reach the calculator server. Please make sure the backend is running and try again.'
+    );
+    expect(getHttpFallbackErrorMessage(408)).toBe(
+      'ERROR: The request timed out. Please try again.'
+    );
+    expect(getHttpFallbackErrorMessage(404)).toBe(
+      'ERROR: The calculation request failed. Please try again.'
+    );
+  });
+});
 
 describe('getApiBaseUrl', () => {
   afterEach(() => {
@@ -66,7 +109,17 @@ describe('calculate', () => {
     );
   });
 
-  it('throws backend error message on 400 Bad Request', async () => {
+  it('translates network TypeError (Failed to fetch) into a friendly ERROR message', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(
+      calculate({ operation: 'add', a: 1, b: 2 })
+    ).rejects.toThrow(
+      'ERROR: Unable to reach the calculator server. Please make sure the backend is running and try again.'
+    );
+  });
+
+  it('normalizes backend error message on 400/422 responses and keeps existing ERROR prefix', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ error: 'Division by zero' }), {
         status: 400,
@@ -76,27 +129,52 @@ describe('calculate', () => {
 
     await expect(
       calculate({ operation: 'divide', a: 10, b: 0 })
-    ).rejects.toThrow('Division by zero');
-  });
+    ).rejects.toThrow('ERROR: Division by zero');
 
-  it('throws fallback message when error body is invalid JSON', async () => {
     fetchMock.mockResolvedValueOnce(
-      new Response('Bad Gateway', { status: 502 })
+      new Response(
+        JSON.stringify({
+          code: 'NON_REAL_RESULT',
+          error:
+            'ERROR: Result is not a real number (cannot raise a negative number to a fractional exponent).',
+        }),
+        { status: 422, headers: { 'Content-Type': 'application/json' } }
+      )
     );
 
     await expect(
-      calculate({ operation: 'add', a: 1, b: 2 })
-    ).rejects.toThrow('Calculation failed');
+      calculate({ operation: 'exponent', a: -8, b: 0.5 })
+    ).rejects.toThrow(
+      'ERROR: Result is not a real number (cannot raise a negative number to a fractional exponent).'
+    );
   });
 
-  it('throws when 200 OK payload lacks numeric result', async () => {
+  it('throws friendly fallback message when proxy/server returns 500 empty body or 502 Bad Gateway', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 500 }));
+    await expect(
+      calculate({ operation: 'add', a: 1, b: 2 })
+    ).rejects.toThrow(
+      'ERROR: Could not reach the calculator server. Please make sure the backend is running and try again.'
+    );
+
+    fetchMock.mockResolvedValueOnce(new Response('Bad Gateway', { status: 502 }));
+    await expect(
+      calculate({ operation: 'add', a: 1, b: 2 })
+    ).rejects.toThrow(
+      'ERROR: Calculator server is temporarily unavailable. Please make sure the backend is running and try again.'
+    );
+  });
+
+  it('throws friendly ERROR message when 200 OK payload lacks numeric result', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ wrong: 'shape' }), { status: 200 })
     );
 
     await expect(
       calculate({ operation: 'add', a: 1, b: 2 })
-    ).rejects.toThrow('Invalid response from server');
+    ).rejects.toThrow(
+      'ERROR: Received an unexpected response from the calculator server.'
+    );
   });
 });
 

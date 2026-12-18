@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
+	"path/filepath"
 	"strings"
 
 	"calculator/backend/internal/calculator"
@@ -169,13 +171,65 @@ func handleCalculate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// NewMux creates and configures the API route multiplexer.
-func NewMux() *http.ServeMux {
+// resolveStaticDir returns STATIC_DIR when configured for serving built frontend assets.
+func resolveStaticDir() string {
+	return strings.TrimSpace(os.Getenv("STATIC_DIR"))
+}
+
+// handleStatic serves built frontend assets from staticDir with SPA fallback to index.html.
+func handleStatic(staticDir string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{
+				Code:  CodeMethodNotAllowed,
+				Error: "ERROR: HTTP method is not allowed for this endpoint.",
+			})
+			return
+		}
+
+		cleanPath := path.Clean("/" + r.URL.Path)
+		relPath := strings.TrimPrefix(cleanPath, "/")
+		if relPath != "" {
+			target := filepath.Join(staticDir, filepath.FromSlash(relPath))
+			if info, err := os.Stat(target); err == nil && !info.IsDir() {
+				http.ServeFile(w, r, target)
+				return
+			}
+		}
+
+		indexPath := filepath.Join(staticDir, "index.html")
+		if info, err := os.Stat(indexPath); err != nil || info.IsDir() {
+			handleNotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, indexPath)
+	}
+}
+
+// NewMuxWithStatic creates and configures the API route multiplexer with optional static asset serving.
+func NewMuxWithStatic(staticDir string) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/health", handleHealth)
 	mux.HandleFunc("/api/calculate", handleCalculate)
-	mux.HandleFunc("/", handleNotFound)
+	mux.HandleFunc("/api", handleNotFound)
+	mux.HandleFunc("/api/", handleNotFound)
+	if staticDir != "" {
+		mux.HandleFunc("/", handleStatic(staticDir))
+	} else {
+		mux.HandleFunc("/", handleNotFound)
+	}
 	return mux
+}
+
+// NewMux creates and configures the API route multiplexer using STATIC_DIR if set.
+func NewMux() *http.ServeMux {
+	return NewMuxWithStatic(resolveStaticDir())
+}
+
+// NewHandlerWithStatic returns the top-level HTTP handler with CORS and optional static asset serving.
+func NewHandlerWithStatic(staticDir string) http.Handler {
+	return WithCORS(NewMuxWithStatic(staticDir))
 }
 
 // NewHandler returns the top-level HTTP handler with CORS middleware applied.

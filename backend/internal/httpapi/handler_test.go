@@ -3,9 +3,12 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -612,6 +615,138 @@ func TestIntegrationHTTPStack(t *testing.T) {
 					t.Fatalf("error = %q, want substring %q", payload.Error, tc.wantSub)
 				}
 			})
+		}
+	})
+}
+
+func TestResolveStaticDir(t *testing.T) {
+	t.Run("empty when unset", func(t *testing.T) {
+		t.Setenv("STATIC_DIR", "")
+		if got := resolveStaticDir(); got != "" {
+			t.Fatalf("resolveStaticDir() = %q, want empty", got)
+		}
+	})
+
+	t.Run("trimmed when configured", func(t *testing.T) {
+		t.Setenv("STATIC_DIR", "  /app/static  ")
+		if got := resolveStaticDir(); got != "/app/static" {
+			t.Fatalf("resolveStaticDir() = %q, want %q", got, "/app/static")
+		}
+	})
+}
+
+func TestIntegrationWithStaticFrontend(t *testing.T) {
+	staticDir := t.TempDir()
+	assetsDir := filepath.Join(staticDir, "assets")
+	if err := os.MkdirAll(assetsDir, 0o755); err != nil {
+		t.Fatalf("mkdir assets failed: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(staticDir, "index.html"), []byte("<!doctype html><html><body><div id=\"root\"></div></body></html>"), 0o644); err != nil {
+		t.Fatalf("write index.html failed: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(assetsDir, "app.js"), []byte("console.log('ok');"), 0o644); err != nil {
+		t.Fatalf("write app.js failed: %v", err)
+	}
+
+	srv := httptest.NewServer(NewHandlerWithStatic(staticDir))
+	defer srv.Close()
+	client := srv.Client()
+
+	t.Run("GET / serves index.html", func(t *testing.T) {
+		resp, err := client.Get(srv.URL + "/")
+		if err != nil {
+			t.Fatalf("GET / failed: %v", err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		if !strings.Contains(string(body), `<div id="root">`) {
+			t.Fatalf("body = %q, expected root div", string(body))
+		}
+	})
+
+	t.Run("GET /assets/app.js serves static asset", func(t *testing.T) {
+		resp, err := client.Get(srv.URL + "/assets/app.js")
+		if err != nil {
+			t.Fatalf("GET asset failed: %v", err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		if !strings.Contains(string(body), "console.log('ok')") {
+			t.Fatalf("body = %q, expected js asset", string(body))
+		}
+	})
+
+	t.Run("GET /unknown-page falls back to index.html", func(t *testing.T) {
+		resp, err := client.Get(srv.URL + "/unknown-page")
+		if err != nil {
+			t.Fatalf("GET SPA route failed: %v", err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		if !strings.Contains(string(body), `<div id="root">`) {
+			t.Fatalf("body = %q, expected index.html fallback", string(body))
+		}
+	})
+
+	t.Run("GET /api/unknown and /api still return 404 JSON", func(t *testing.T) {
+		for _, p := range []string{"/api/unknown", "/api"} {
+			resp, err := client.Get(srv.URL + p)
+			if err != nil {
+				t.Fatalf("GET %s failed: %v", p, err)
+			}
+			defer resp.Body.Close()
+
+			if resp.StatusCode != http.StatusNotFound {
+				t.Fatalf("%s status = %d, want %d", p, resp.StatusCode, http.StatusNotFound)
+			}
+			var errResp ErrorResponse
+			if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {
+				t.Fatalf("decode failed for %s: %v", p, err)
+			}
+			if errResp.Code != CodeNotFound {
+				t.Fatalf("%s code = %q, want %q", p, errResp.Code, CodeNotFound)
+			}
+		}
+	})
+
+	t.Run("API endpoints keep working alongside static serving", func(t *testing.T) {
+		healthResp, err := client.Get(srv.URL + "/api/health")
+		if err != nil {
+			t.Fatalf("GET /api/health failed: %v", err)
+		}
+		healthResp.Body.Close()
+		if healthResp.StatusCode != http.StatusOK {
+			t.Fatalf("/api/health status = %d, want %d", healthResp.StatusCode, http.StatusOK)
+		}
+
+		calcResp, err := client.Post(srv.URL+"/api/calculate", "application/json", strings.NewReader(`{"operation":"add","a":2,"b":3}`))
+		if err != nil {
+			t.Fatalf("POST /api/calculate failed: %v", err)
+		}
+		defer calcResp.Body.Close()
+		if calcResp.StatusCode != http.StatusOK {
+			t.Fatalf("/api/calculate status = %d, want %d", calcResp.StatusCode, http.StatusOK)
+		}
+
+		wrongMethod, err := client.Get(srv.URL + "/api/calculate")
+		if err != nil {
+			t.Fatalf("GET /api/calculate failed: %v", err)
+		}
+		defer wrongMethod.Body.Close()
+		if wrongMethod.StatusCode != http.StatusMethodNotAllowed || wrongMethod.Header.Get("Allow") != http.MethodPost {
+			t.Fatalf("GET /api/calculate = (%d, Allow=%q), want (405, POST)", wrongMethod.StatusCode, wrongMethod.Header.Get("Allow"))
 		}
 	})
 }

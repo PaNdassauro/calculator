@@ -311,4 +311,23 @@ describe('Calculator integration', () => {
       screen.queryByRole('complementary', { name: 'Calculation history' })
     ).not.toBeInTheDocument();
   });
+
+  it('shows friendly ERROR message instead of raw Failed to fetch when network fails', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    render(<Calculator />);
+
+    await user.click(screen.getByRole('button', { name: '9' }));
+    await user.click(screen.getByRole('button', { name: 'Square root' }));
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(
+      'ERROR: Unable to reach the calculator server. Please make sure the backend is running and try again.'
+    );
+    expect(alert).not.toHaveTextContent(/Failed to fetch/i);
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

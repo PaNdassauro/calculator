@@ -223,7 +223,11 @@ export function useCalculator(): UseCalculatorResult {
           if (requestId !== requestIdRef.current) {
             return;
           }
-          updateError(err instanceof Error ? err.message : 'Calculation failed');
+          updateError(
+          err instanceof Error
+            ? err.message
+            : 'ERROR: The calculation could not be completed. Please try again.'
+        );
         } finally {
           endRequest(requestId);
         }
@@ -289,7 +293,11 @@ export function useCalculator(): UseCalculatorResult {
         if (requestId !== requestIdRef.current) {
           return;
         }
-        updateError(err instanceof Error ? err.message : 'Calculation failed');
+        updateError(
+          err instanceof Error
+            ? err.message
+            : 'ERROR: The calculation could not be completed. Please try again.'
+        );
       } finally {
         endRequest(requestId);
       }
@@ -343,7 +351,11 @@ export function useCalculator(): UseCalculatorResult {
       if (requestId !== requestIdRef.current) {
         return;
       }
-      updateError(err instanceof Error ? err.message : 'Calculation failed');
+      updateError(
+        err instanceof Error
+          ? err.message
+          : 'ERROR: The calculation could not be completed. Please try again.'
+      );
     } finally {
       endRequest(requestId);
     }

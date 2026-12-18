@@ -1,0 +1,12 @@
+services:
+  calculator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      STATIC_DIR: "/app/static"
+      CORS_ALLOWED_ORIGIN: "${CORS_ALLOWED_ORIGIN:-*}"
+    restart: unless-stopped
