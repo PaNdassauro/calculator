@@ -85,6 +85,22 @@ func TestWithCORS(t *testing.T) {
 	})
 }
 
+func TestResolveAllowedOrigin(t *testing.T) {
+	t.Run("default wildcard", func(t *testing.T) {
+		t.Setenv("CORS_ALLOWED_ORIGIN", "")
+		if got := resolveAllowedOrigin(); got != "*" {
+			t.Fatalf("resolveAllowedOrigin() = %q, want %q", got, "*")
+		}
+	})
+
+	t.Run("custom origin", func(t *testing.T) {
+		t.Setenv("CORS_ALLOWED_ORIGIN", "https://calc.example.com")
+		if got := resolveAllowedOrigin(); got != "https://calc.example.com" {
+			t.Fatalf("resolveAllowedOrigin() = %q, want %q", got, "https://calc.example.com")
+		}
+	})
+}
+
 func TestHandleHealth(t *testing.T) {
 	t.Run("get ok", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
@@ -110,6 +126,9 @@ func TestHandleHealth(t *testing.T) {
 
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Fatalf("status = %d, want %d", rec.Code, http.StatusMethodNotAllowed)
+		}
+		if allow := rec.Header().Get("Allow"); allow != http.MethodGet {
+			t.Fatalf("Allow = %q, want %q", allow, http.MethodGet)
 		}
 		var errResp ErrorResponse
 		if err := json.NewDecoder(rec.Body).Decode(&errResp); err != nil {
@@ -170,6 +189,16 @@ func TestHandleCalculate(t *testing.T) {
 			wantA:      49,
 			wantB:      nil,
 			wantResult: floatPtr(7),
+		},
+		{
+			name:       "valid percent of base",
+			method:     http.MethodPost,
+			body:       `{"operation":"percent","a":200,"b":10}`,
+			wantStatus: http.StatusOK,
+			wantOp:     calculator.OpPercent,
+			wantA:      200,
+			wantB:      floatPtr(10),
+			wantResult: floatPtr(20),
 		},
 		{
 			name:        "wrong method",
@@ -326,6 +355,11 @@ func TestHandleCalculate(t *testing.T) {
 			if rec.Code != tc.wantStatus {
 				t.Fatalf("status = %d, want %d (body=%s)", rec.Code, tc.wantStatus, rec.Body.String())
 			}
+			if tc.wantStatus == http.StatusMethodNotAllowed {
+				if allow := rec.Header().Get("Allow"); allow != http.MethodPost {
+					t.Fatalf("Allow = %q, want %q", allow, http.MethodPost)
+				}
+			}
 			if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
 				t.Fatalf("Content-Type = %q, want %q", ct, "application/json")
 			}
@@ -394,6 +428,21 @@ func TestIntegrationHTTPStack(t *testing.T) {
 		}
 	})
 
+	t.Run("POST /api/health returns 405 with Allow: GET", func(t *testing.T) {
+		resp, err := client.Post(srv.URL+"/api/health", "application/json", nil)
+		if err != nil {
+			t.Fatalf("POST /api/health failed: %v", err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusMethodNotAllowed)
+		}
+		if allow := resp.Header.Get("Allow"); allow != http.MethodGet {
+			t.Fatalf("Allow = %q, want %q", allow, http.MethodGet)
+		}
+	})
+
 	t.Run("GET unknown route returns JSON 404", func(t *testing.T) {
 		resp, err := client.Get(srv.URL + "/api/unknown")
 		if err != nil {
@@ -449,6 +498,7 @@ func TestIntegrationHTTPStack(t *testing.T) {
 			{name: "exponent", body: `{"operation":"exponent","a":3,"b":4}`, wantOp: calculator.OpExponent, wantA: 3, wantB: floatPtr(4), want: 81},
 			{name: "sqrt", body: `{"operation":"sqrt","a":64}`, wantOp: calculator.OpSqrt, wantA: 64, wantB: nil, want: 8},
 			{name: "percent", body: `{"operation":"percent","a":75}`, wantOp: calculator.OpPercent, wantA: 75, wantB: nil, want: 0.75},
+			{name: "percent of base", body: `{"operation":"percent","a":200,"b":10}`, wantOp: calculator.OpPercent, wantA: 200, wantB: floatPtr(10), want: 20},
 		}
 
 		for _, tc := range cases {
@@ -497,7 +547,9 @@ func TestIntegrationHTTPStack(t *testing.T) {
 			wantCode   string
 			wantSub    string
 		}{
-			{name: "wrong method", method: http.MethodGet, body: ``, wantStatus: http.StatusMethodNotAllowed, wantCode: CodeMethodNotAllowed, wantSub: "ERROR: HTTP method is not allowed"},
+			{name: "wrong method GET", method: http.MethodGet, body: ``, wantStatus: http.StatusMethodNotAllowed, wantCode: CodeMethodNotAllowed, wantSub: "ERROR: HTTP method is not allowed"},
+			{name: "wrong method PUT", method: http.MethodPut, body: `{"operation":"add","a":1,"b":2}`, wantStatus: http.StatusMethodNotAllowed, wantCode: CodeMethodNotAllowed, wantSub: "ERROR: HTTP method is not allowed"},
+			{name: "wrong method DELETE", method: http.MethodDelete, body: ``, wantStatus: http.StatusMethodNotAllowed, wantCode: CodeMethodNotAllowed, wantSub: "ERROR: HTTP method is not allowed"},
 			{name: "empty body", method: http.MethodPost, body: ``, wantStatus: http.StatusBadRequest, wantCode: CodeEmptyBody, wantSub: "ERROR: Request body is empty"},
 			{name: "malformed json", method: http.MethodPost, body: `{"operation":"add",`, wantStatus: http.StatusBadRequest, wantCode: CodeMalformedJSON, wantSub: "ERROR: Invalid JSON syntax"},
 			{name: "invalid field type a", method: http.MethodPost, body: `{"operation":"add","a":"abc","b":2}`, wantStatus: http.StatusBadRequest, wantCode: CodeInvalidFieldType, wantSub: "ERROR: Field 'a'"},
@@ -535,6 +587,11 @@ func TestIntegrationHTTPStack(t *testing.T) {
 
 				if resp.StatusCode != tc.wantStatus {
 					t.Fatalf("status = %d, want %d", resp.StatusCode, tc.wantStatus)
+				}
+				if tc.wantStatus == http.StatusMethodNotAllowed {
+					if allow := resp.Header.Get("Allow"); allow != http.MethodPost {
+						t.Fatalf("Allow = %q, want %q", allow, http.MethodPost)
+					}
 				}
 				if ct := resp.Header.Get("Content-Type"); ct != "application/json" {
 					t.Fatalf("Content-Type = %q, want %q", ct, "application/json")

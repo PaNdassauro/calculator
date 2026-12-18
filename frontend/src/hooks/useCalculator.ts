@@ -257,23 +257,31 @@ export function useCalculator(): UseCalculatorResult {
       updateError(null);
 
       const currentValue = Number(display);
+      const isRelativePercent =
+        op === 'percent' &&
+        storedValue !== null &&
+        (pendingOp === 'add' || pendingOp === 'subtract');
       const requestId = beginRequest();
 
       try {
-        const result = await calculate({
-          operation: op,
-          a: currentValue,
-        });
+        const result = await calculate(
+          isRelativePercent
+            ? { operation: 'percent', a: storedValue, b: currentValue }
+            : { operation: op, a: currentValue }
+        );
         if (requestId !== requestIdRef.current) {
           return;
         }
         const formattedResult = formatNumber(result);
         const formattedInput = formatNumber(currentValue);
-        const unaryExpression =
-          op === 'sqrt' ? `√(${formattedInput})` : `${formattedInput}%`;
+        const unaryExpression = isRelativePercent
+          ? `${formattedInput}% of ${formatNumber(storedValue)}`
+          : op === 'sqrt'
+            ? `√(${formattedInput})`
+            : `${formattedInput}%`;
         recordHistory(`${unaryExpression} =`, result, formattedResult);
         setDisplay(formattedResult);
-        updateWaiting(true);
+        updateWaiting(pendingOp === null);
         if (pendingOp === null) {
           setExpression(unaryExpression);
         }
@@ -289,6 +297,7 @@ export function useCalculator(): UseCalculatorResult {
     [
       display,
       pendingOp,
+      storedValue,
       beginRequest,
       endRequest,
       recordHistory,

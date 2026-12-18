@@ -26,7 +26,7 @@ cd backend
 go run ./cmd/server
 ```
 
-The server listens on `:8080` by default (configurable via the `PORT` environment variable).
+The server listens on `:8080` by default (configurable via `HOST`, `PORT`, and `CORS_ALLOWED_ORIGIN` environment variables).
 
 ### 2. Start the React Frontend
 
@@ -58,9 +58,11 @@ npm run build
 
 ## API Endpoints
 
-- `GET /api/health` → `200 OK` `{ "status": "ok" }`
-- `POST /api/calculate`
+See [API_DOCS.md](API_DOCS.md) for full `cURL` examples and error codes.
+
+- `GET /api/health` (`Allow: GET`) → `200 OK` `{ "status": "ok" }`
+- `POST /api/calculate` (`Allow: POST`)
   - Request: `{ "operation": "add" | "subtract" | "multiply" | "divide" | "exponent" | "sqrt" | "percent", "a": number, "b"?: number }`
-  - Success (`200 OK`): `{ "result": number }`
-  - Validation / Payload Error (`400 Bad Request`, `413 Payload Too Large`): `{ "code": string, "error": string }`
-  - Math Edge-Case Error (`422 Unprocessable Entity`): `{ "code": string, "error": string }` (e.g. `DIVISION_BY_ZERO`, `NEGATIVE_SQRT`, `ZERO_NEGATIVE_EXPONENT`, `INVALID_EXPONENT`, `NUMERIC_OVERFLOW`)
+  - Success (`200 OK`): `{ "operation": string, "a": number, "b"?: number, "result": number }`
+  - Validation / Payload Error (`400`, `405`, `413`): `{ "code": string, "error": string }`
+  - Math Edge-Case Error (`422`): `{ "code": string, "error": string }` (e.g. `DIVISION_BY_ZERO`, `NEGATIVE_SQRT`, `ZERO_NEGATIVE_EXPONENT`, `NON_REAL_RESULT`, `NUMERIC_OVERFLOW`)

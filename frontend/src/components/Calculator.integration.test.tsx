@@ -39,7 +39,12 @@ function createLocalCalculateFetch() {
           status: 200,
         });
       case 'percent':
-        return new Response(JSON.stringify({ result: a / 100 }), { status: 200 });
+        return new Response(
+          JSON.stringify({
+            result: body.b !== undefined ? a * (body.b / 100) : a / 100,
+          }),
+          { status: 200 }
+        );
     }
   });
 }
@@ -108,6 +113,31 @@ describe('Calculator integration', () => {
     expect(screen.getByTestId('calculator-display')).toHaveTextContent('0.5');
     await user.click(screen.getByRole('button', { name: 'Equals' }));
     expect(screen.getByTestId('calculator-display')).toHaveTextContent('100');
+
+    // Percent with addition: 200 + 10% = 220
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: '2' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: '1' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: 'Percentage' }));
+    expect(screen.getByTestId('calculator-display')).toHaveTextContent('20');
+    await user.click(screen.getByRole('button', { name: 'Equals' }));
+    expect(screen.getByTestId('calculator-display')).toHaveTextContent('220');
+
+    // Percent with subtraction: 200 - 10% = 180
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: '2' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: 'Subtract' }));
+    await user.click(screen.getByRole('button', { name: '1' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: 'Percentage' }));
+    await user.click(screen.getByRole('button', { name: 'Equals' }));
+    expect(screen.getByTestId('calculator-display')).toHaveTextContent('180');
   });
 
   it('supports chained operations, decimals, backspace, and toggle sign', async () => {
@@ -153,6 +183,9 @@ describe('Calculator integration', () => {
 
     await user.keyboard('50%');
     expect(screen.getByTestId('calculator-display')).toHaveTextContent('0.5');
+
+    await user.keyboard('{Escape}200+10%{Enter}');
+    expect(screen.getByTestId('calculator-display')).toHaveTextContent('220');
   });
 
   it('displays API errors and recovers cleanly on next input or clear', async () => {

@@ -156,6 +156,13 @@ func Percent(a float64) (float64, error) {
 	})
 }
 
+// PercentOf returns pct percent of base (base * pct / 100).
+func PercentOf(base, pct float64) (float64, error) {
+	return runBinary(base, pct, func(x, y float64) (float64, error) {
+		return x * (y / 100), nil
+	})
+}
+
 // Calculate dispatches the requested operation using operand a and optional operand b.
 func Calculate(op Operation, a float64, b *float64) (float64, error) {
 	if op == "" {
@@ -166,6 +173,12 @@ func Calculate(op Operation, a float64, b *float64) (float64, error) {
 	}
 	if err := validateFinite(a); err != nil {
 		return 0, err
+	}
+	if op == OpPercent {
+		if b != nil {
+			return PercentOf(a, *b)
+		}
+		return Percent(a)
 	}
 	if fn, ok := unaryOps[op]; ok {
 		return fn(a)

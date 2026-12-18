@@ -278,6 +278,37 @@ func TestPercent(t *testing.T) {
 	}
 }
 
+func TestPercentOf(t *testing.T) {
+	negZero := math.Copysign(0, -1)
+	tests := []struct {
+		name      string
+		base, pct float64
+		want      float64
+		wantErr   error
+	}{
+		{name: "whole numbers", base: 200, pct: 10, want: 20},
+		{name: "decimals", base: 150, pct: 12.5, want: 18.75},
+		{name: "negative base", base: -200, pct: 10, want: -20},
+		{name: "zero pct", base: 200, pct: 0, want: 0},
+		{name: "negative zero normalization", base: -200, pct: negZero, want: 0},
+		{name: "overflow", base: 1e308, pct: 200, wantErr: ErrOverflow},
+		{name: "nan base", base: math.NaN(), pct: 10, wantErr: ErrInvalidNumber},
+		{name: "inf pct", base: 200, pct: math.Inf(1), wantErr: ErrOverflow},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := PercentOf(tc.base, tc.pct)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("PercentOf(%v, %v) err = %v, want %v", tc.base, tc.pct, err, tc.wantErr)
+			}
+			if tc.wantErr == nil {
+				assertFloatEqual(t, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestCalculate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -295,7 +326,7 @@ func TestCalculate(t *testing.T) {
 		{name: "sqrt without b", op: OpSqrt, a: 25, b: nil, want: 5},
 		{name: "sqrt ignores b", op: OpSqrt, a: 25, b: floatPtr(99), want: 5},
 		{name: "percent without b", op: OpPercent, a: 80, b: nil, want: 0.8},
-		{name: "percent ignores b", op: OpPercent, a: 80, b: floatPtr(42), want: 0.8},
+		{name: "percent of base with b", op: OpPercent, a: 200, b: floatPtr(10), want: 20},
 		{name: "add missing b", op: OpAdd, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
 		{name: "subtract missing b", op: OpSubtract, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
 		{name: "multiply missing b", op: OpMultiply, a: 1, b: nil, wantErr: ErrMissingSecondOperand},

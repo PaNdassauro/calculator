@@ -196,6 +196,81 @@ describe('useCalculator', () => {
     expect(result.current.display).toBe('100');
   });
 
+  it('computes percentage relative to storedValue for addition and subtraction via backend', async () => {
+    calculateSpy
+      .mockResolvedValueOnce(20)
+      .mockResolvedValueOnce(220)
+      .mockResolvedValueOnce(20)
+      .mockResolvedValueOnce(180);
+
+    const { result } = renderHook(() => useCalculator());
+
+    // 200 + 10% = 220
+    act(() => {
+      result.current.inputDigit('2');
+      result.current.inputDigit('0');
+      result.current.inputDigit('0');
+    });
+    await act(async () => {
+      await result.current.chooseBinaryOperation('add');
+    });
+    act(() => {
+      result.current.inputDigit('1');
+      result.current.inputDigit('0');
+    });
+    await act(async () => {
+      await result.current.applyUnaryOperation('percent');
+    });
+    expect(result.current.display).toBe('20');
+    await act(async () => {
+      await result.current.evaluate();
+    });
+    expect(result.current.display).toBe('220');
+
+    // 200 - 10% = 180
+    act(() => {
+      result.current.clear();
+      result.current.inputDigit('2');
+      result.current.inputDigit('0');
+      result.current.inputDigit('0');
+    });
+    await act(async () => {
+      await result.current.chooseBinaryOperation('subtract');
+    });
+    act(() => {
+      result.current.inputDigit('1');
+      result.current.inputDigit('0');
+    });
+    await act(async () => {
+      await result.current.applyUnaryOperation('percent');
+    });
+    await act(async () => {
+      await result.current.evaluate();
+    });
+    expect(result.current.display).toBe('180');
+
+    expect(calculateSpy).toHaveBeenNthCalledWith(1, {
+      operation: 'percent',
+      a: 200,
+      b: 10,
+    });
+    expect(calculateSpy).toHaveBeenNthCalledWith(2, {
+      operation: 'add',
+      a: 200,
+      b: 20,
+    });
+    expect(calculateSpy).toHaveBeenNthCalledWith(3, {
+      operation: 'percent',
+      a: 200,
+      b: 10,
+    });
+    expect(calculateSpy).toHaveBeenNthCalledWith(4, {
+      operation: 'subtract',
+      a: 200,
+      b: 20,
+    });
+  });
+
   it('sets error on API failure and recovers on next digit or clear', async () => {
     calculateSpy.mockRejectedValueOnce(new Error('Cannot divide by zero'));
     const { result } = renderHook(() => useCalculator());

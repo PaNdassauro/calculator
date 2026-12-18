@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 
 	"calculator/backend/internal/calculator"
@@ -46,10 +47,19 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	_, _ = w.Write(append(data, '\n'))
 }
 
-// WithCORS wraps an HTTP handler with permissive CORS headers and OPTIONS preflight handling.
+// resolveAllowedOrigin returns CORS_ALLOWED_ORIGIN or defaults to "*".
+func resolveAllowedOrigin() string {
+	origin := strings.TrimSpace(os.Getenv("CORS_ALLOWED_ORIGIN"))
+	if origin == "" {
+		return "*"
+	}
+	return origin
+}
+
+// WithCORS wraps an HTTP handler with CORS headers and OPTIONS preflight handling.
 func WithCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Origin", resolveAllowedOrigin())
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 
@@ -65,6 +75,7 @@ func WithCORS(next http.Handler) http.Handler {
 // handleHealth responds with the service health status.
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
 		writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{
 			Code:  CodeMethodNotAllowed,
 			Error: "ERROR: HTTP method is not allowed for this endpoint.",
@@ -86,6 +97,7 @@ func handleNotFound(w http.ResponseWriter, r *http.Request) {
 // and writes either the JSON result or a distinct, "ERROR: ..." JSON response.
 func handleCalculate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
 		writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{
 			Code:  CodeMethodNotAllowed,
 			Error: "ERROR: HTTP method is not allowed for this endpoint.",
@@ -150,7 +162,7 @@ func handleCalculate(w http.ResponseWriter, r *http.Request) {
 		A:         *req.A,
 		Result:    result,
 	}
-	if calculator.IsBinaryOperation(op) {
+	if calculator.IsBinaryOperation(op) || (op == calculator.OpPercent && req.B != nil) {
 		resp.B = req.B
 	}
 
