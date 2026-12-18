@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Frontend build & test artifacts
+frontend/dist/
+frontend/coverage/
+.vite/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Go binaries & test artifacts
+backend/server
+backend/calculator
+*.exe
+*.out
+*.test
+coverage.txt
+
+# Logs & OS/Editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

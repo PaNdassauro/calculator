@@ -1,0 +1,101 @@
+:root {
+  /* Color roles (Light first) */
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --line: #e2e2e2;
+  --text: #121315;
+  --text-soft: #595d62;
+  --brand: #3448f0;
+  --brand-text: #3448f0;
+  --brand-on: #ffffff;
+  --brand-soft: rgba(52, 72, 240, 0.12);
+  --brand-hover: #293bd9;
+  --hover: rgba(18, 19, 21, 0.05);
+
+  /* State colors */
+  --success: #2e7d32;
+  --success-soft: rgba(46, 125, 50, 0.12);
+  --warning: #ffb319;
+  --warning-soft: rgba(255, 179, 25, 0.12);
+  --danger: #d33030;
+  --danger-text: #c42323;
+  --danger-soft: rgba(211, 48, 48, 0.12);
+  --danger-hover: rgba(211, 48, 48, 0.18);
+  --info: #3448f0;
+  --info-soft: rgba(52, 72, 240, 0.12);
+
+  /* Hairlines and shadows */
+  --hairline: rgba(18, 19, 21, 0.09);
+  --shadow-color: rgba(18, 19, 21, 0.08);
+  --shadow-line: 0 0 0 1px var(--hairline);
+  --shadow-sm: 0 1px 2px var(--shadow-color), 0 0 0 1px var(--hairline);
+  --shadow-md: 0 4px 12px var(--shadow-color), 0 0 0 1px var(--hairline);
+  --shadow-lg: 0 12px 28px var(--shadow-color), 0 0 0 1px var(--hairline);
+  --shadow-focus: 0 0 0 4px var(--brand-soft), 0 0 0 1.5px var(--brand);
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* Typography */
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-display: 2rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --tracking-heading: -0.02em;
+  --tracking-display: -0.025em;
+
+  /* Space & layout (4px scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --touch-min: 44px;
+  --display-meta-height: 20px;
+  --display-value-height: 44px;
+  --key-height: 48px;
+  --calc-max-width: 360px;
+  --history-width: 280px;
+  --history-max-height: 440px;
+
+  /* Motion */
+  --duration-press: 120ms;
+  --duration-enter: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --scale-press: 0.97;
+  --scale-enter: 0.95;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --surface: #1b1c1f;
+    --line: #2e3034;
+    --text: #ecedee;
+    --text-soft: #a3a6ab;
+    --brand: #5b6cff;
+    --brand-text: #aab3ff;
+    --brand-soft: rgba(91, 108, 255, 0.12);
+    --brand-hover: #6d7cff;
+    --hover: rgba(236, 237, 238, 0.05);
+    --danger-text: #ff7b7b;
+    --danger-soft: rgba(211, 48, 48, 0.16);
+    --danger-hover: rgba(211, 48, 48, 0.24);
+    --hairline: rgba(236, 237, 238, 0.12);
+    --shadow-color: rgba(0, 0, 0, 0.36);
+  }
+}

@@ -1,0 +1,203 @@
+.ui-card {
+  background-color: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-line);
+  border: none;
+}
+
+.ui-card--2xl {
+  border-radius: var(--radius-2xl);
+}
+
+.ui-button {
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
+  min-height: var(--touch-min);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition:
+    background-color var(--duration-press) var(--ease-out),
+    color var(--duration-press) var(--ease-out),
+    box-shadow var(--duration-press) var(--ease-out),
+    transform var(--duration-press) var(--ease-out),
+    opacity var(--duration-press) var(--ease-out);
+}
+
+.ui-button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.ui-button:active:not(:disabled) {
+  transform: scale(var(--scale-press));
+}
+
+.ui-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.ui-button--primary {
+  background-color: var(--brand);
+  color: var(--brand-on);
+}
+
+.ui-button--primary:hover:not(:disabled) {
+  background-color: var(--brand-hover);
+}
+
+.ui-button--neutral {
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-line);
+}
+
+.ui-button--neutral:hover:not(:disabled) {
+  background-color: var(--hover);
+}
+
+.ui-button--neutral:focus-visible {
+  box-shadow: var(--shadow-focus);
+}
+
+.ui-button--ghost {
+  background-color: transparent;
+  color: var(--brand-text);
+}
+
+.ui-button--ghost:hover:not(:disabled),
+.ui-button--ghost.ui-button--active {
+  background-color: var(--brand-soft);
+}
+
+.ui-button--danger {
+  background-color: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.ui-button--danger:hover:not(:disabled) {
+  background-color: var(--danger-hover);
+}
+
+.ui-key {
+  padding: var(--space-3) var(--space-2);
+  font-size: var(--font-size-lg);
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  height: var(--key-height);
+}
+
+.ui-key--span-col {
+  grid-column: span 2;
+}
+
+.ui-key--span-row {
+  grid-row: span 2;
+  height: 100%;
+}
+
+.ui-display {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  text-align: right;
+  min-width: 0;
+  width: 100%;
+}
+
+.ui-display--loading .ui-display__value {
+  opacity: 0.6;
+}
+
+.ui-display__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--display-meta-height);
+  min-width: 0;
+}
+
+.ui-display__expression {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.ui-display__loading {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--brand-text);
+  white-space: nowrap;
+}
+
+.ui-display__value {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  height: var(--display-value-height);
+  line-height: var(--display-value-height);
+  min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.ui-display__value::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-alert {
+  background-color: var(--danger-soft);
+  color: var(--danger-text);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  animation: ui-enter var(--duration-enter) var(--ease-out);
+}
+
+@keyframes ui-enter {
+  from {
+    opacity: 0;
+    transform: scale(var(--scale-enter));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-button {
+    transition: none;
+  }
+
+  .ui-button:active:not(:disabled) {
+    transform: none;
+  }
+
+  .ui-alert {
+    animation: none;
+  }
+}

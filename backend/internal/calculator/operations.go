@@ -1,0 +1,164 @@
+package calculator
+
+import (
+	"errors"
+	"math"
+)
+
+// Operation identifies a supported calculator operation.
+type Operation string
+
+const (
+	OpAdd      Operation = "add"
+	OpSubtract Operation = "subtract"
+	OpMultiply Operation = "multiply"
+	OpDivide   Operation = "divide"
+	OpExponent Operation = "exponent"
+	OpSqrt     Operation = "sqrt"
+	OpPercent  Operation = "percent"
+)
+
+var (
+	ErrDivisionByZero   = errors.New("division by zero")
+	ErrNegativeSqrt     = errors.New("cannot calculate square root of a negative number")
+	ErrInvalidOperation = errors.New("invalid operation")
+	ErrInvalidNumber    = errors.New("invalid number")
+	ErrOverflow         = errors.New("numeric overflow")
+	ErrMissingOperand   = errors.New("missing required operand")
+)
+
+var binaryOps = map[Operation]func(float64, float64) (float64, error){
+	OpAdd:      Add,
+	OpSubtract: Subtract,
+	OpMultiply: Multiply,
+	OpDivide:   Divide,
+	OpExponent: Exponent,
+}
+
+var unaryOps = map[Operation]func(float64) (float64, error){
+	OpSqrt:    Sqrt,
+	OpPercent: Percent,
+}
+
+// validateFinite ensures v is a finite floating-point number.
+func validateFinite(v float64) error {
+	if math.IsNaN(v) {
+		return ErrInvalidNumber
+	}
+	if math.IsInf(v, 0) {
+		return ErrOverflow
+	}
+	return nil
+}
+
+// normalizeZero converts negative zero (-0) to positive zero (0).
+func normalizeZero(v float64) float64 {
+	if v == 0 {
+		return 0
+	}
+	return v
+}
+
+func finalizeResult(v float64) (float64, error) {
+	if err := validateFinite(v); err != nil {
+		return 0, err
+	}
+	return normalizeZero(v), nil
+}
+
+func runBinary(a, b float64, fn func(float64, float64) (float64, error)) (float64, error) {
+	if err := validateFinite(a); err != nil {
+		return 0, err
+	}
+	if err := validateFinite(b); err != nil {
+		return 0, err
+	}
+	res, err := fn(a, b)
+	if err != nil {
+		return 0, err
+	}
+	return finalizeResult(res)
+}
+
+func runUnary(a float64, fn func(float64) (float64, error)) (float64, error) {
+	if err := validateFinite(a); err != nil {
+		return 0, err
+	}
+	res, err := fn(a)
+	if err != nil {
+		return 0, err
+	}
+	return finalizeResult(res)
+}
+
+// Add returns the sum of a and b.
+func Add(a, b float64) (float64, error) {
+	return runBinary(a, b, func(x, y float64) (float64, error) {
+		return x + y, nil
+	})
+}
+
+// Subtract returns the difference a - b.
+func Subtract(a, b float64) (float64, error) {
+	return runBinary(a, b, func(x, y float64) (float64, error) {
+		return x - y, nil
+	})
+}
+
+// Multiply returns the product of a and b.
+func Multiply(a, b float64) (float64, error) {
+	return runBinary(a, b, func(x, y float64) (float64, error) {
+		return x * y, nil
+	})
+}
+
+// Divide returns the quotient a / b, or ErrDivisionByZero when b is zero.
+func Divide(a, b float64) (float64, error) {
+	return runBinary(a, b, func(x, y float64) (float64, error) {
+		if y == 0 {
+			return 0, ErrDivisionByZero
+		}
+		return x / y, nil
+	})
+}
+
+// Exponent returns a raised to the power b.
+func Exponent(a, b float64) (float64, error) {
+	return runBinary(a, b, func(x, y float64) (float64, error) {
+		return math.Pow(x, y), nil
+	})
+}
+
+// Sqrt returns the square root of a, or ErrNegativeSqrt when a is negative.
+func Sqrt(a float64) (float64, error) {
+	return runUnary(a, func(x float64) (float64, error) {
+		if x < 0 {
+			return 0, ErrNegativeSqrt
+		}
+		return math.Sqrt(x), nil
+	})
+}
+
+// Percent returns a divided by 100.
+func Percent(a float64) (float64, error) {
+	return runUnary(a, func(x float64) (float64, error) {
+		return x / 100, nil
+	})
+}
+
+// Calculate dispatches the requested operation using operand a and optional operand b.
+func Calculate(op Operation, a float64, b *float64) (float64, error) {
+	if err := validateFinite(a); err != nil {
+		return 0, err
+	}
+	if fn, ok := unaryOps[op]; ok {
+		return fn(a)
+	}
+	if fn, ok := binaryOps[op]; ok {
+		if b == nil {
+			return 0, ErrMissingOperand
+		}
+		return fn(a, *b)
+	}
+	return 0, ErrInvalidOperation
+}
