@@ -132,3 +132,30 @@ also add in the read that in case of money value use decimal no float 64.
 ```text
 Pack it all on a dockerfile easy to deploy to any machine pls.
 ```
+
+## Prompt 19
+
+```text
+commit n push it all.
+```
+
+## Prompt 20
+
+```text
+Add prerequisites to README.md.
+API_DOCS.md, line 68, is still wrong. It says b is "optional/ignored" for percent, but b changes the result. And sqrt with b is still silently accepted.
+
+Also add "Other AI tooling. I used Claude as a reviewer between commits ("review the repo") and to adapt my existing design system into DESIGN.md. Its review findings became prompts 9, 12, 14 and 15." to PROMPTS.md.
+```
+
+## Prompt 21
+
+```text
+commit n push
+```
+
+## Prompt 22
+
+```text
+Add a "Known limitations / With more time" section in README.md: the large useCalculator hook, main() coverage, and open CORS by default.
+```

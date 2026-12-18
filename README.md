@@ -129,6 +129,12 @@ npm run build
 - **Container & proxy readiness**: The backend reads `HOST`, `PORT`, and `CORS_ALLOWED_ORIGIN` from environment variables, while Vite proxies `/api` to `http://localhost:8080` in development (`VITE_API_URL` overrides this in production/Docker setups).
 - **Global Gemini guidelines**: [GEMINI.md](GEMINI.md) is the global `GEMINI.md` file used across every project developed on Gemini (defining parallel subagent execution, unit/integration testing, bug-fixing, and PR/deployment rules).
 
+## Known Limitations / With More Time
+
+- **Large `useCalculator` hook ([useCalculator.ts](frontend/src/hooks/useCalculator.ts))**: Currently combines calculator input state, API request lifecycle/150 ms loading delay, error handling, and 20-step history in one hook (~410 lines, 87.93% statement coverage / 76.25% branch coverage). With more time, it should be split into a pure `useReducer` state machine plus smaller focused hooks (a delayed-loading request controller and a history manager) to simplify state transitions and raise branch coverage.
+- **Backend `main()` coverage ([main.go](backend/cmd/server/main.go))**: `calculator/backend/cmd/server` is at 50.0% statement coverage because `main()` invokes the blocking `http.Server.ListenAndServe()` loop directly. With more time, extracting a `run(ctx, addr, handler)` helper with `SIGINT`/`SIGTERM` graceful shutdown (`srv.Shutdown`) would allow full lifecycle unit testing.
+- **Open default CORS (`CORS_ALLOWED_ORIGIN="*"`)**: Defaults to `*` for frictionless local development and API testing. For production deployments, `CORS_ALLOWED_ORIGIN` should be restricted to explicit trusted origins (or cross-origin headers omitted when the UI and API share the same container origin), alongside structured request logging and rate limiting.
+
 ## API Endpoints
 
 See [API_DOCS.md](API_DOCS.md) for full `cURL` examples and error codes.
