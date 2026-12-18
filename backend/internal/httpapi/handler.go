@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"calculator/backend/internal/calculator"
 )
@@ -18,14 +19,12 @@ type CalculateRequest struct {
 	B         *float64             `json:"b"`
 }
 
-// CalculateResponse represents a successful calculation result.
+// CalculateResponse represents a successful REST calculation result in JSON format.
 type CalculateResponse struct {
-	Result float64 `json:"result"`
-}
-
-// ErrorResponse represents an error returned by the HTTP API.
-type ErrorResponse struct {
-	Error string `json:"error"`
+	Operation calculator.Operation `json:"operation"`
+	A         float64              `json:"a"`
+	B         *float64             `json:"b,omitempty"`
+	Result    float64              `json:"result"`
 }
 
 // HealthResponse represents the health check response payload.
@@ -39,7 +38,7 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
-		_, _ = w.Write([]byte(`{"error":"internal server error"}` + "\n"))
+		_, _ = w.Write([]byte(`{"code":"INTERNAL_ERROR","error":"ERROR: An unexpected internal error occurred while processing the calculation."}` + "\n"))
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -66,16 +65,31 @@ func WithCORS(next http.Handler) http.Handler {
 // handleHealth responds with the service health status.
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{Error: "method not allowed"})
+		writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{
+			Code:  CodeMethodNotAllowed,
+			Error: "ERROR: HTTP method is not allowed for this endpoint.",
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, HealthResponse{Status: "ok"})
 }
 
-// handleCalculate decodes a calculation request, executes it, and writes the JSON result.
+// handleNotFound responds to unknown routes with a structured JSON 404 error.
+func handleNotFound(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusNotFound, ErrorResponse{
+		Code:  CodeNotFound,
+		Error: "ERROR: Endpoint not found.",
+	})
+}
+
+// handleCalculate decodes a calculation request, validates inputs, executes the operation,
+// and writes either the JSON result or a distinct, "ERROR: ..." JSON response.
 func handleCalculate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{Error: "method not allowed"})
+		writeJSON(w, http.StatusMethodNotAllowed, ErrorResponse{
+			Code:  CodeMethodNotAllowed,
+			Error: "ERROR: HTTP method is not allowed for this endpoint.",
+		})
 		return
 	}
 
@@ -85,35 +99,70 @@ func handleCalculate(w http.ResponseWriter, r *http.Request) {
 
 	var req CalculateRequest
 	if err := dec.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid JSON request body"})
+		status, errResp := classifyDecodeError(err)
+		writeJSON(w, status, errResp)
 		return
 	}
 
 	var trailing any
 	if err := dec.Decode(&trailing); !errors.Is(err, io.EOF) {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "unexpected trailing data in request body"})
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, ErrorResponse{
+				Code:  CodeBodyTooLarge,
+				Error: "ERROR: Request body exceeds the maximum allowed size.",
+			})
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{
+			Code:  CodeTrailingData,
+			Error: "ERROR: Request body contains unexpected trailing data after the JSON object.",
+		})
 		return
 	}
 
+	op := calculator.Operation(strings.TrimSpace(string(req.Operation)))
+	if op == "" {
+		status, errResp := mapCalculatorError(calculator.ErrMissingOperation)
+		writeJSON(w, status, errResp)
+		return
+	}
+	if !calculator.IsValidOperation(op) {
+		status, errResp := mapCalculatorError(calculator.ErrInvalidOperation)
+		writeJSON(w, status, errResp)
+		return
+	}
 	if req.A == nil {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: calculator.ErrMissingOperand.Error()})
+		status, errResp := mapCalculatorError(calculator.ErrMissingFirstOperand)
+		writeJSON(w, status, errResp)
 		return
 	}
 
-	result, err := calculator.Calculate(req.Operation, *req.A, req.B)
+	result, err := calculator.Calculate(op, *req.A, req.B)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: err.Error()})
+		status, errResp := mapCalculatorError(err)
+		writeJSON(w, status, errResp)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, CalculateResponse{Result: result})
+	resp := CalculateResponse{
+		Operation: op,
+		A:         *req.A,
+		Result:    result,
+	}
+	if calculator.IsBinaryOperation(op) {
+		resp.B = req.B
+	}
+
+	writeJSON(w, http.StatusOK, resp)
 }
 
 // NewMux creates and configures the API route multiplexer.
 func NewMux() *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", handleHealth)
-	mux.HandleFunc("POST /api/calculate", handleCalculate)
+	mux.HandleFunc("/api/health", handleHealth)
+	mux.HandleFunc("/api/calculate", handleCalculate)
+	mux.HandleFunc("/", handleNotFound)
 	return mux
 }
 

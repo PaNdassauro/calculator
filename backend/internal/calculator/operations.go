@@ -1,9 +1,6 @@
 package calculator
 
-import (
-	"errors"
-	"math"
-)
+import "math"
 
 // Operation identifies a supported calculator operation.
 type Operation string
@@ -18,15 +15,6 @@ const (
 	OpPercent  Operation = "percent"
 )
 
-var (
-	ErrDivisionByZero   = errors.New("division by zero")
-	ErrNegativeSqrt     = errors.New("cannot calculate square root of a negative number")
-	ErrInvalidOperation = errors.New("invalid operation")
-	ErrInvalidNumber    = errors.New("invalid number")
-	ErrOverflow         = errors.New("numeric overflow")
-	ErrMissingOperand   = errors.New("missing required operand")
-)
-
 var binaryOps = map[Operation]func(float64, float64) (float64, error){
 	OpAdd:      Add,
 	OpSubtract: Subtract,
@@ -38,6 +26,21 @@ var binaryOps = map[Operation]func(float64, float64) (float64, error){
 var unaryOps = map[Operation]func(float64) (float64, error){
 	OpSqrt:    Sqrt,
 	OpPercent: Percent,
+}
+
+// IsValidOperation reports whether op is a recognized unary or binary operation.
+func IsValidOperation(op Operation) bool {
+	if _, ok := unaryOps[op]; ok {
+		return true
+	}
+	_, ok := binaryOps[op]
+	return ok
+}
+
+// IsBinaryOperation reports whether op requires two operands (a and b).
+func IsBinaryOperation(op Operation) bool {
+	_, ok := binaryOps[op]
+	return ok
 }
 
 // validateFinite ensures v is a finite floating-point number.
@@ -122,9 +125,16 @@ func Divide(a, b float64) (float64, error) {
 	})
 }
 
-// Exponent returns a raised to the power b.
+// Exponent returns a raised to the power b, rejecting zero to a negative power
+// and negative bases with fractional exponents as distinct domain errors.
 func Exponent(a, b float64) (float64, error) {
 	return runBinary(a, b, func(x, y float64) (float64, error) {
+		if x == 0 && y < 0 {
+			return 0, ErrZeroNegativeExponent
+		}
+		if x < 0 && math.Trunc(y) != y {
+			return 0, ErrNonRealResult
+		}
 		return math.Pow(x, y), nil
 	})
 }
@@ -148,17 +158,21 @@ func Percent(a float64) (float64, error) {
 
 // Calculate dispatches the requested operation using operand a and optional operand b.
 func Calculate(op Operation, a float64, b *float64) (float64, error) {
+	if op == "" {
+		return 0, ErrMissingOperation
+	}
+	if !IsValidOperation(op) {
+		return 0, ErrInvalidOperation
+	}
 	if err := validateFinite(a); err != nil {
 		return 0, err
 	}
 	if fn, ok := unaryOps[op]; ok {
 		return fn(a)
 	}
-	if fn, ok := binaryOps[op]; ok {
-		if b == nil {
-			return 0, ErrMissingOperand
-		}
-		return fn(a, *b)
+	fn := binaryOps[op]
+	if b == nil {
+		return 0, ErrMissingSecondOperand
 	}
-	return 0, ErrInvalidOperation
+	return fn(a, *b)
 }

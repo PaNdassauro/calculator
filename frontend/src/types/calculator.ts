@@ -16,11 +16,15 @@ export interface CalculateRequest {
 
 /** Success response returned by POST /api/calculate. */
 export interface CalculateResponse {
+  operation?: Operation;
+  a?: number;
+  b?: number;
   result: number;
 }
 
 /** Error response returned by the calculator API on 4xx/5xx responses. */
 export interface ApiErrorResponse {
+  code?: string;
   error: string;
 }
 

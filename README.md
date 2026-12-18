@@ -62,4 +62,5 @@ npm run build
 - `POST /api/calculate`
   - Request: `{ "operation": "add" | "subtract" | "multiply" | "divide" | "exponent" | "sqrt" | "percent", "a": number, "b"?: number }`
   - Success (`200 OK`): `{ "result": number }`
-  - Error (`400 Bad Request`): `{ "error": string }`
+  - Validation / Payload Error (`400 Bad Request`, `413 Payload Too Large`): `{ "code": string, "error": string }`
+  - Math Edge-Case Error (`422 Unprocessable Entity`): `{ "code": string, "error": string }` (e.g. `DIVISION_BY_ZERO`, `NEGATIVE_SQRT`, `ZERO_NEGATIVE_EXPONENT`, `INVALID_EXPONENT`, `NUMERIC_OVERFLOW`)

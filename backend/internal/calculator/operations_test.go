@@ -166,6 +166,7 @@ func TestDivide(t *testing.T) {
 		{name: "negative zero numerator", a: negZero, b: 5, want: 0},
 		{name: "zero divided by negative", a: 0, b: -5, want: 0},
 		{name: "divide by zero", a: 10, b: 0, wantErr: ErrDivisionByZero},
+		{name: "zero divided by zero", a: 0, b: 0, wantErr: ErrDivisionByZero},
 		{name: "divide by negative zero", a: 10, b: negZero, wantErr: ErrDivisionByZero},
 		{name: "overflow", a: 1e308, b: 0.1, wantErr: ErrOverflow},
 		{name: "nan a", a: math.NaN(), b: 2, wantErr: ErrInvalidNumber},
@@ -197,9 +198,9 @@ func TestExponent(t *testing.T) {
 		{name: "negative exponent", a: 2, b: -2, want: 0.25},
 		{name: "fractional exponent", a: 9, b: 0.5, want: 3},
 		{name: "negative base integer exponent", a: -2, b: 3, want: -8},
-		{name: "negative base fractional exponent", a: -2, b: 0.5, wantErr: ErrInvalidNumber},
+		{name: "negative base fractional exponent", a: -8, b: 0.5, wantErr: ErrNonRealResult},
 		{name: "overflow", a: 1e308, b: 2, wantErr: ErrOverflow},
-		{name: "zero negative exponent overflow", a: 0, b: -1, wantErr: ErrOverflow},
+		{name: "zero negative exponent", a: 0, b: -1, wantErr: ErrZeroNegativeExponent},
 		{name: "nan a", a: math.NaN(), b: 2, wantErr: ErrInvalidNumber},
 		{name: "inf b", a: 2, b: math.Inf(1), wantErr: ErrOverflow},
 	}
@@ -295,11 +296,12 @@ func TestCalculate(t *testing.T) {
 		{name: "sqrt ignores b", op: OpSqrt, a: 25, b: floatPtr(99), want: 5},
 		{name: "percent without b", op: OpPercent, a: 80, b: nil, want: 0.8},
 		{name: "percent ignores b", op: OpPercent, a: 80, b: floatPtr(42), want: 0.8},
-		{name: "add missing b", op: OpAdd, a: 1, b: nil, wantErr: ErrMissingOperand},
-		{name: "subtract missing b", op: OpSubtract, a: 1, b: nil, wantErr: ErrMissingOperand},
-		{name: "multiply missing b", op: OpMultiply, a: 1, b: nil, wantErr: ErrMissingOperand},
-		{name: "divide missing b", op: OpDivide, a: 1, b: nil, wantErr: ErrMissingOperand},
-		{name: "exponent missing b", op: OpExponent, a: 1, b: nil, wantErr: ErrMissingOperand},
+		{name: "add missing b", op: OpAdd, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
+		{name: "subtract missing b", op: OpSubtract, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
+		{name: "multiply missing b", op: OpMultiply, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
+		{name: "divide missing b", op: OpDivide, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
+		{name: "exponent missing b", op: OpExponent, a: 1, b: nil, wantErr: ErrMissingSecondOperand},
+		{name: "missing operation", op: Operation(""), a: 10, b: floatPtr(2), wantErr: ErrMissingOperation},
 		{name: "unknown operation", op: Operation("modulo"), a: 10, b: floatPtr(2), wantErr: ErrInvalidOperation},
 		{name: "nan a", op: OpAdd, a: math.NaN(), b: floatPtr(1), wantErr: ErrInvalidNumber},
 		{name: "inf a", op: OpSqrt, a: math.Inf(1), b: nil, wantErr: ErrOverflow},
@@ -310,6 +312,13 @@ func TestCalculate(t *testing.T) {
 			got, err := Calculate(tc.op, tc.a, tc.b)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("Calculate(%q, %v, %v) err = %v, want %v", tc.op, tc.a, tc.b, err, tc.wantErr)
+			}
+			if tc.wantErr != nil {
+				wantCode, _ := ErrorCodeOf(tc.wantErr)
+				gotCode, ok := ErrorCodeOf(err)
+				if !ok || gotCode != wantCode {
+					t.Fatalf("ErrorCodeOf(err) = (%q, %v), want (%q, true)", gotCode, ok, wantCode)
+				}
 			}
 			if tc.wantErr == nil {
 				assertFloatEqual(t, got, tc.want)
