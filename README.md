@@ -21,6 +21,14 @@ A full-stack calculator built with a **React + TypeScript** frontend and a **Go*
 - `GEMINI.md` — Global Gemini development guidelines used across every project on Gemini
 - `PROMPTS.md` — Log of all prompts from this development session
 
+## Prerequisites
+
+- **Local development**:
+  - Go `1.22+`
+  - Node.js `20+` and `npm` `10+`
+- **Docker (alternative, no local Go/Node required)**:
+  - Docker `24+` (with Docker Compose v2)
+
 ## Running Locally
 
 ### 1. Start the Go Backend
@@ -104,7 +112,7 @@ npm run build
 - **Zero-dependency Go `1.22` standard library backend**: Built exclusively with the Go standard library (`net/http`, `encoding/json`, `math`, `errors`) split into pure domain logic (`internal/calculator`), HTTP transport/error mapping (`internal/httpapi`), and server bootstrap (`cmd/server`).
 
 ### REST API & Error Handling
-- **Distinct error taxonomy**: Input validation and JSON decoding failures (`EMPTY_BODY`, `MALFORMED_JSON`, `INVALID_FIELD_TYPE`, `UNKNOWN_FIELD`, `TRAILING_DATA`, `MISSING_OPERATION`, `INVALID_OPERATION`, `MISSING_FIRST_OPERAND`, `MISSING_SECOND_OPERAND`, `INVALID_NUMBER`) return `400 Bad Request` (or `413` for >1 MiB payloads). Mathematical edge cases (`DIVISION_BY_ZERO`, `NEGATIVE_SQRT`, `ZERO_NEGATIVE_EXPONENT`, `NON_REAL_RESULT`, `NUMERIC_OVERFLOW`) return `422 Unprocessable Entity`.
+- **Distinct error taxonomy**: Input validation and JSON decoding failures (`EMPTY_BODY`, `MALFORMED_JSON`, `INVALID_FIELD_TYPE`, `UNKNOWN_FIELD`, `TRAILING_DATA`, `MISSING_OPERATION`, `INVALID_OPERATION`, `MISSING_FIRST_OPERAND`, `MISSING_SECOND_OPERAND`, `UNEXPECTED_OPERAND`, `INVALID_NUMBER`) return `400 Bad Request` (or `413` for >1 MiB payloads). Mathematical edge cases (`DIVISION_BY_ZERO`, `NEGATIVE_SQRT`, `ZERO_NEGATIVE_EXPONENT`, `NON_REAL_RESULT`, `NUMERIC_OVERFLOW`) return `422 Unprocessable Entity`.
 - **Method enforcement & JSON everywhere**: `/api/calculate` enforces `POST` (`Allow: POST` on `405`), `/api/health` enforces `GET` (`Allow: GET` on `405`), and unknown routes return `404` JSON (`NOT_FOUND`). Every API and frontend client/network failure uses a consistent `"ERROR: <explanation>"` message format.
 
 ### Mathematics & Precision Assumptions

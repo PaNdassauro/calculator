@@ -65,12 +65,12 @@ Response (`200 OK`):
 
 - `operation` (string, required): One of `add`, `subtract`, `multiply`, `divide`, `exponent`, `sqrt`, `percent`.
 - `a` (number, required): First operand (must be a finite number).
-- `b` (number, required for binary operations `add`, `subtract`, `multiply`, `divide`, `exponent`; optional/ignored for unary operations `sqrt`, `percent`).
+- `b` (number): Required for binary operations (`add`, `subtract`, `multiply`, `divide`, `exponent`); optional for `percent` (omitted computes `a / 100`; provided computes `b%` of `a`, i.e. `a * b / 100`); not allowed for `sqrt` (`400 Bad Request` with `UNEXPECTED_OPERAND`).
 - Unknown JSON fields are rejected (`400 Bad Request`).
 
 #### Success Response JSON Schema (`200 OK`)
 
-Binary operations include `b`:
+Binary operations and percentage-of-base (`percent` with `b`) include `b`:
 
 ```json
 {
@@ -81,7 +81,7 @@ Binary operations include `b`:
 }
 ```
 
-Unary operations omit `b`:
+Unary `sqrt` and standalone `percent` (without `b`) omit `b`:
 
 ```json
 {
@@ -382,6 +382,18 @@ curl -s -X POST http://localhost:8080/api/calculate \
 {"code":"MISSING_SECOND_OPERAND","error":"ERROR: Second operand (b) is required for this operation."}
 ```
 
+**Unexpected second operand (`UNEXPECTED_OPERAND`)**:
+
+```bash
+curl -s -X POST http://localhost:8080/api/calculate \
+  -H "Content-Type: application/json" \
+  -d '{"operation":"sqrt","a":25,"b":5}'
+```
+
+```json
+{"code":"UNEXPECTED_OPERAND","error":"ERROR: Second operand (b) is not allowed for this operation."}
+```
+
 ### Other Status Codes
 
 **Unknown route (`404 Not Found`)**:
@@ -415,6 +427,7 @@ curl -i -X OPTIONS http://localhost:8080/api/calculate
 | `400` | `INVALID_OPERATION` | Unsupported `operation` name |
 | `400` | `MISSING_FIRST_OPERAND` | Missing `a` |
 | `400` | `MISSING_SECOND_OPERAND` | Missing `b` for a binary operation |
+| `400` | `UNEXPECTED_OPERAND` | Second operand `b` provided for `sqrt` |
 | `400` | `INVALID_NUMBER` | Non-finite number |
 | `404` | `NOT_FOUND` | Unknown endpoint path |
 | `405` | `METHOD_NOT_ALLOWED` | Disallowed HTTP method (`Allow` header returned) |

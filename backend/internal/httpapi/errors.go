@@ -106,6 +106,7 @@ func mapCalculatorError(err error) (int, ErrorResponse) {
 		calculator.CodeInvalidOperation,
 		calculator.CodeMissingFirstOperand,
 		calculator.CodeMissingSecondOperand,
+		calculator.CodeUnexpectedOperand,
 		calculator.CodeInvalidNumber:
 		status = http.StatusBadRequest
 	}

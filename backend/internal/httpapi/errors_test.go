@@ -121,6 +121,7 @@ func TestMapCalculatorError(t *testing.T) {
 		{"invalid operation", calculator.ErrInvalidOperation, http.StatusBadRequest, string(calculator.CodeInvalidOperation)},
 		{"missing first operand", calculator.ErrMissingFirstOperand, http.StatusBadRequest, string(calculator.CodeMissingFirstOperand)},
 		{"missing second operand", calculator.ErrMissingSecondOperand, http.StatusBadRequest, string(calculator.CodeMissingSecondOperand)},
+		{"unexpected operand", calculator.ErrUnexpectedOperand, http.StatusBadRequest, string(calculator.CodeUnexpectedOperand)},
 		{"invalid number", calculator.ErrInvalidNumber, http.StatusBadRequest, string(calculator.CodeInvalidNumber)},
 		{"division by zero", calculator.ErrDivisionByZero, http.StatusUnprocessableEntity, string(calculator.CodeDivisionByZero)},
 		{"negative sqrt", calculator.ErrNegativeSqrt, http.StatusUnprocessableEntity, string(calculator.CodeNegativeSqrt)},

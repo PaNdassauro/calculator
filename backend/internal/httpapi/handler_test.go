@@ -300,6 +300,14 @@ func TestHandleCalculate(t *testing.T) {
 			wantErrMsg:  calculator.ErrMissingSecondOperand.Error(),
 		},
 		{
+			name:        "sqrt with unexpected b",
+			method:      http.MethodPost,
+			body:        `{"operation":"sqrt","a":25,"b":5}`,
+			wantStatus:  http.StatusBadRequest,
+			wantErrCode: string(calculator.CodeUnexpectedOperand),
+			wantErrMsg:  calculator.ErrUnexpectedOperand.Error(),
+		},
+		{
 			name:        "division by zero",
 			method:      http.MethodPost,
 			body:        `{"operation":"divide","a":10,"b":0}`,
@@ -565,6 +573,7 @@ func TestIntegrationHTTPStack(t *testing.T) {
 			{name: "invalid operation", method: http.MethodPost, body: `{"operation":"bogus","a":5,"b":2}`, wantStatus: http.StatusBadRequest, wantCode: string(calculator.CodeInvalidOperation), wantSub: calculator.ErrInvalidOperation.Error()},
 			{name: "missing a", method: http.MethodPost, body: `{"operation":"sqrt"}`, wantStatus: http.StatusBadRequest, wantCode: string(calculator.CodeMissingFirstOperand), wantSub: calculator.ErrMissingFirstOperand.Error()},
 			{name: "missing b on binary op", method: http.MethodPost, body: `{"operation":"multiply","a":5}`, wantStatus: http.StatusBadRequest, wantCode: string(calculator.CodeMissingSecondOperand), wantSub: calculator.ErrMissingSecondOperand.Error()},
+			{name: "sqrt with unexpected b", method: http.MethodPost, body: `{"operation":"sqrt","a":25,"b":5}`, wantStatus: http.StatusBadRequest, wantCode: string(calculator.CodeUnexpectedOperand), wantSub: calculator.ErrUnexpectedOperand.Error()},
 			{name: "division by zero", method: http.MethodPost, body: `{"operation":"divide","a":5,"b":0}`, wantStatus: http.StatusUnprocessableEntity, wantCode: string(calculator.CodeDivisionByZero), wantSub: calculator.ErrDivisionByZero.Error()},
 			{name: "zero divided by zero", method: http.MethodPost, body: `{"operation":"divide","a":0,"b":0}`, wantStatus: http.StatusUnprocessableEntity, wantCode: string(calculator.CodeDivisionByZero), wantSub: calculator.ErrDivisionByZero.Error()},
 			{name: "negative sqrt", method: http.MethodPost, body: `{"operation":"sqrt","a":-16}`, wantStatus: http.StatusUnprocessableEntity, wantCode: string(calculator.CodeNegativeSqrt), wantSub: calculator.ErrNegativeSqrt.Error()},

@@ -324,7 +324,7 @@ func TestCalculate(t *testing.T) {
 		{name: "divide", op: OpDivide, a: 15, b: floatPtr(3), want: 5},
 		{name: "exponent", op: OpExponent, a: 2, b: floatPtr(4), want: 16},
 		{name: "sqrt without b", op: OpSqrt, a: 25, b: nil, want: 5},
-		{name: "sqrt ignores b", op: OpSqrt, a: 25, b: floatPtr(99), want: 5},
+		{name: "sqrt rejects unexpected b", op: OpSqrt, a: 25, b: floatPtr(99), wantErr: ErrUnexpectedOperand},
 		{name: "percent without b", op: OpPercent, a: 80, b: nil, want: 0.8},
 		{name: "percent of base with b", op: OpPercent, a: 200, b: floatPtr(10), want: 20},
 		{name: "add missing b", op: OpAdd, a: 1, b: nil, wantErr: ErrMissingSecondOperand},

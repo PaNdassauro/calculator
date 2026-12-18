@@ -12,6 +12,7 @@ func TestCalcErrorsAreDistinctAndFriendly(t *testing.T) {
 		ErrInvalidOperation,
 		ErrMissingFirstOperand,
 		ErrMissingSecondOperand,
+		ErrUnexpectedOperand,
 		ErrInvalidNumber,
 		ErrDivisionByZero,
 		ErrNegativeSqrt,

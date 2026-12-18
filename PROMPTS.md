@@ -1,5 +1,9 @@
 # Session Prompts
 
+## Other AI Tooling
+
+I used Claude as a reviewer between commits ("review the repo") and to adapt my existing design system into `DESIGN.md`. Its review findings became prompts 9, 12, 14, and 15.
+
 All prompts sent during this session, in chronological order:
 
 ## Prompt 1

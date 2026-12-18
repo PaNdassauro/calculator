@@ -181,6 +181,9 @@ func Calculate(op Operation, a float64, b *float64) (float64, error) {
 		return Percent(a)
 	}
 	if fn, ok := unaryOps[op]; ok {
+		if b != nil {
+			return 0, ErrUnexpectedOperand
+		}
 		return fn(a)
 	}
 	fn := binaryOps[op]

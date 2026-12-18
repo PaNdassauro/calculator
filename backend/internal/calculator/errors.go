@@ -10,6 +10,7 @@ const (
 	CodeInvalidOperation     ErrorCode = "INVALID_OPERATION"
 	CodeMissingFirstOperand  ErrorCode = "MISSING_FIRST_OPERAND"
 	CodeMissingSecondOperand ErrorCode = "MISSING_SECOND_OPERAND"
+	CodeUnexpectedOperand    ErrorCode = "UNEXPECTED_OPERAND"
 	CodeInvalidNumber        ErrorCode = "INVALID_NUMBER"
 	CodeDivisionByZero       ErrorCode = "DIVISION_BY_ZERO"
 	CodeNegativeSqrt         ErrorCode = "NEGATIVE_SQRT"
@@ -49,6 +50,7 @@ var (
 	ErrInvalidOperation     = newCalcError(CodeInvalidOperation, "ERROR: Unsupported operation. Use add, subtract, multiply, divide, exponent, sqrt, or percent.")
 	ErrMissingFirstOperand  = newCalcError(CodeMissingFirstOperand, "ERROR: First operand (a) is required.")
 	ErrMissingSecondOperand = newCalcError(CodeMissingSecondOperand, "ERROR: Second operand (b) is required for this operation.")
+	ErrUnexpectedOperand    = newCalcError(CodeUnexpectedOperand, "ERROR: Second operand (b) is not allowed for this operation.")
 	ErrInvalidNumber        = newCalcError(CodeInvalidNumber, "ERROR: Input must be a valid finite number.")
 	ErrDivisionByZero       = newCalcError(CodeDivisionByZero, "ERROR: Division by zero is undefined. Use a non-zero divisor.")
 	ErrNegativeSqrt         = newCalcError(CodeNegativeSqrt, "ERROR: Result is not a real number (cannot take the square root of a negative number).")
